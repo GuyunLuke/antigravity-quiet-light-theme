@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const MARKER_START = '/* __AG_PLUGIN_QUIET_LIGHT_START__ */';
+const MARKER_END = '/* __AG_PLUGIN_QUIET_LIGHT_END__ */';
+const PLUGIN_NAME = 'quiet-light-theme';
+
+function parseArgs(argv) {
+  const args = argv.slice(2);
+  const cmd = args[0] && !args[0].startsWith('-') ? args[0] : 'install';
+  const flags = new Set();
+  const values = {};
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-')) continue;
+    const eq = a.indexOf('=');
+    if (eq !== -1) {
+      const k = a.slice(0, eq);
+      const v = a.slice(eq + 1);
+      flags.add(k);
+      values[k] = v;
+    } else {
+      flags.add(a);
+      const next = args[i + 1];
+      if (next && !next.startsWith('-')) {
+        values[a] = next;
+        i++;
+      }
+    }
+  }
+  return { cmd, flags, values };
+}
+
+function defaultUserDir() {
+  return path.join(os.homedir(), '.gemini', 'antigravity', 'theme-patch', 'user');
+}
+
+function defaultHostPluginDir() {
+  return path.join(os.homedir(), '.gemini', 'config', 'plugins', PLUGIN_NAME);
+}
+
+function atomicWriteSync(filePath, content) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  let lastErr = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      fs.renameSync(tmpPath, filePath);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (err && (err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES')) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40 * (attempt + 1));
+        continue;
+      }
+      break;
+    }
+  }
+  try {
+    fs.unlinkSync(tmpPath);
+  } catch {}
+  throw lastErr || new Error(`Failed to write ${filePath}`);
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const BLOCK_RE = new RegExp(
+  `\\r?\\n?${escapeRegExp(MARKER_START)}[\\s\\S]*?${escapeRegExp(MARKER_END)}\\r?\\n?`,
+  'g'
+);
+
+function hasMarkedBlock(text) {
+  return text.includes(MARKER_START) && text.includes(MARKER_END);
+}
+
+function upsertMarkedBlock(existingText, payloadText) {
+  const eol = existingText.includes('\r\n') ? '\r\n' : '\n';
+  const cleaned = existingText.replace(BLOCK_RE, '\n').replace(/\r\n/g, '\n').trimEnd();
+  const block = `${MARKER_START}\n${payloadText.replace(/\r\n/g, '\n').trimEnd()}\n${MARKER_END}\n`;
+  const next = cleaned ? `${cleaned}\n\n${block}` : block;
+  return eol === '\r\n' ? next.replace(/\n/g, '\r\n') : next;
+}
+
+function stripMarkedBlock(existingText) {
+  const eol = existingText.includes('\r\n') ? '\r\n' : '\n';
+  const cleaned = existingText.replace(BLOCK_RE, '\n').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  const out = cleaned ? `${cleaned}\n` : '';
+  return eol === '\r\n' ? out.replace(/\n/g, '\r\n') : out;
+}
+
+function copyDirRecursive(srcDir, dstDir) {
+  fs.mkdirSync(dstDir, { recursive: true });
+  const entries = fs.readdirSync(srcDir, { withFileTypes: true });
+  for (const ent of entries) {
+    const s = path.join(srcDir, ent.name);
+    const d = path.join(dstDir, ent.name);
+    if (ent.isDirectory()) {
+      copyDirRecursive(s, d);
+    } else if (ent.isFile()) {
+      fs.copyFileSync(s, d);
+    }
+  }
+}
+
+function readJsonSafe(filePath) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function getStatus(userDir, hostPluginDir) {
+  const customCssPath = path.join(userDir, 'custom.css');
+  const customJsPath = path.join(userDir, 'custom.js');
+  const configPath = path.join(userDir, 'config.json');
+
+  const cssText = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
+  const jsText = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
+  const cfg = readJsonSafe(configPath);
+  const pluginMeta = readJsonSafe(path.join(hostPluginDir, 'plugin.json'));
+
+  const warnings = [];
+  if (!fs.existsSync(userDir)) {
+    warnings.push(`Chuanban user directory not found: ${userDir}`);
+  } else if (cfg) {
+    if (cfg.enabled === false) warnings.push('Chuanban user/config.json has "enabled": false');
+    if (cfg.modules?.customCss === false) warnings.push('Chuanban user/config.json has "modules.customCss": false');
+    if (cfg.modules?.customJs === false) warnings.push('Chuanban user/config.json has "modules.customJs": false');
+  }
+
+  return {
+    ok: true,
+    userDir,
+    hostPluginDir,
+    userSlotInstalled: hasMarkedBlock(cssText) && hasMarkedBlock(jsText),
+    customCssInstalled: hasMarkedBlock(cssText),
+    customJsInstalled: hasMarkedBlock(jsText),
+    nativePluginInstalled: Boolean(pluginMeta && pluginMeta.name === PLUGIN_NAME),
+    nativePluginVersion: pluginMeta?.version || null,
+    chuanbanPreset: cfg?.preset || null,
+    chuanbanDarkPreset: cfg?.darkPreset || null,
+    warnings
+  };
+}
+
+function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
+  const warnings = [];
+  if (!skipUser) {
+    if (!fs.existsSync(userDir)) {
+      throw new Error(`Chuanban user directory does not exist: ${userDir}. Install chuanban-antigravity-theme-patch first, or pass --no-user-slot.`);
+    }
+    const cssPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.css'), 'utf8');
+    const jsPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.js'), 'utf8');
+
+    const customCssPath = path.join(userDir, 'custom.css');
+    const customJsPath = path.join(userDir, 'custom.js');
+    const prevCss = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
+    const prevJs = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
+
+    atomicWriteSync(customCssPath, upsertMarkedBlock(prevCss, cssPayload));
+    atomicWriteSync(customJsPath, upsertMarkedBlock(prevJs, jsPayload));
+
+    const cfg = readJsonSafe(path.join(userDir, 'config.json'));
+    if (cfg) {
+      if (cfg.enabled === false) warnings.push('Chuanban user/config.json has "enabled": false');
+      if (cfg.modules?.customCss === false) warnings.push('Chuanban user/config.json has "modules.customCss": false');
+      if (cfg.modules?.customJs === false) warnings.push('Chuanban user/config.json has "modules.customJs": false');
+      if (cfg.preset === 'native') {
+        warnings.push('Chuanban preset is "native"; switch to any non-native light preset (e.g. morandi or meadow) for Quiet Light CSS overrides to take effect.');
+      }
+    }
+  }
+
+  if (!skipNative) {
+    const srcPluginDir = path.join(__dirname, 'plugins', PLUGIN_NAME);
+    if (fs.existsSync(hostPluginDir)) {
+      fs.rmSync(hostPluginDir, { recursive: true, force: true });
+    }
+    copyDirRecursive(srcPluginDir, hostPluginDir);
+  }
+
+  return {
+    action: 'install',
+    ...getStatus(userDir, hostPluginDir),
+    warnings
+  };
+}
+
+function runUninstall(userDir, hostPluginDir, { skipNative, skipUser }) {
+  if (!skipUser && fs.existsSync(userDir)) {
+    const customCssPath = path.join(userDir, 'custom.css');
+    const customJsPath = path.join(userDir, 'custom.js');
+    if (fs.existsSync(customCssPath)) {
+      const prevCss = fs.readFileSync(customCssPath, 'utf8');
+      if (hasMarkedBlock(prevCss)) {
+        atomicWriteSync(customCssPath, stripMarkedBlock(prevCss));
+      }
+    }
+    if (fs.existsSync(customJsPath)) {
+      const prevJs = fs.readFileSync(customJsPath, 'utf8');
+      if (hasMarkedBlock(prevJs)) {
+        atomicWriteSync(customJsPath, stripMarkedBlock(prevJs));
+      }
+    }
+  }
+
+  if (!skipNative && fs.existsSync(hostPluginDir)) {
+    const meta = readJsonSafe(path.join(hostPluginDir, 'plugin.json'));
+    if (!meta || meta.name === PLUGIN_NAME) {
+      fs.rmSync(hostPluginDir, { recursive: true, force: true });
+    }
+  }
+
+  return {
+    action: 'uninstall',
+    ...getStatus(userDir, hostPluginDir)
+  };
+}
+
+const { cmd, flags, values } = parseArgs(process.argv);
+const asJson = flags.has('--json');
+const skipNative = flags.has('--no-native-plugin');
+const skipUser = flags.has('--no-user-slot');
+const userDir = values['--target-dir'] ? path.resolve(values['--target-dir']) : defaultUserDir();
+const hostPluginDir = defaultHostPluginDir();
+
+try {
+  let result;
+  if (cmd === 'install') {
+    result = runInstall(userDir, hostPluginDir, { skipNative, skipUser });
+  } else if (cmd === 'uninstall') {
+    result = runUninstall(userDir, hostPluginDir, { skipNative, skipUser });
+  } else if (cmd === 'status') {
+    result = { action: 'status', ...getStatus(userDir, hostPluginDir) };
+  } else {
+    console.log(`Usage:
+  node install.mjs install   [--target-dir <chuanbanUserDir>] [--no-native-plugin] [--no-user-slot] [--json]
+  node install.mjs status    [--target-dir <chuanbanUserDir>] [--json]
+  node install.mjs uninstall [--target-dir <chuanbanUserDir>] [--no-native-plugin] [--no-user-slot] [--json]`);
+    process.exit(0);
+  }
+  console.log(JSON.stringify(result, null, 2));
+} catch (err) {
+  if (asJson) {
+    console.error(JSON.stringify({ ok: false, error: err?.message || String(err) }, null, 2));
+  } else {
+    console.error(`[ERROR] ${err?.message || err}`);
+  }
+  process.exit(1);
+}

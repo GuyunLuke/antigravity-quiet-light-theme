@@ -1,0 +1,277 @@
+/*!
+ * antigravity-quiet-light-theme (MIT)
+ * Palette derived from VS Code `theme-quietlight` (Copyright (c) Microsoft Corporation, MIT)
+ * and original Quiet Light by Ian Beck / @onecrayon (MIT).
+ */
+
+/* 1. Core 18-seed + 18-syntax + surface + composer tokens (light mode only) */
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]),
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body:not(.dark):not(.theme-dark),
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body[data-agy-theme]:not(.dark):not(.theme-dark) {
+  --background: #F5F5F5 !important;
+  --body-background: #F5F5F5 !important;
+  --content: #F5F5F5 !important;
+  --vscode-editor-background: #F5F5F5 !important;
+
+  --foreground: #333333 !important;
+  --vscode-foreground: #333333 !important;
+  --secondary-foreground: color-mix(in srgb, #333333 78%, #F5F5F5) !important;
+  --muted-foreground: color-mix(in srgb, #333333 58%, #F5F5F5) !important;
+  --placeholder: color-mix(in srgb, #333333 45%, #F5F5F5) !important;
+  --secondary: color-mix(in srgb, #333333 7%, transparent) !important;
+  --muted: color-mix(in srgb, #333333 5%, transparent) !important;
+
+  --primary: #705697 !important;
+  --accent: #705697 !important;
+  --cta: #705697 !important;
+  --primary-foreground: #FFFFFF !important;
+  --cta-foreground: #FFFFFF !important;
+  --code-foreground: #333333 !important;
+
+  --link: #4B69C6 !important;
+  --color-link: #4B69C6 !important;
+  --success: #448C27 !important;
+  --color-success: #448C27 !important;
+  --warning: #9C5D27 !important;
+  --color-warning: #9C5D27 !important;
+  --error: #CD3131 !important;
+  --color-error: #CD3131 !important;
+  --home-glow: #9769DC10 !important;
+
+  --sidebar: #EDEDF5 !important;
+  --shell: #EDEDF5 !important;
+  --vscode-sideBar-background: #EDEDF5 !important;
+
+  --card: #FFFFFF !important;
+  --glass: #FFFFFF !important;
+  --popover: #FFFFFF !important;
+  --popover-foreground: #333333 !important;
+
+  --border: #C9D0D9 !important;
+  --sidebar-border: #C9D0D9 !important;
+  --card-border: #D2D6DF !important;
+  --card-edge: #D2D6DF !important;
+  --sash-line: #D2D6DF !important;
+  --glass-border: #D2D6DF !important;
+
+  --onyx-frame: #E2E1EC !important;
+  --onyx-well: #EDEDF5 !important;
+  --onyx-raised: #FFFFFF !important;
+  --onyx-selected: #DCD8EC !important;
+  --onyx-key: #FFFFFF !important;
+  --sidebar-secondary: #DFDCEB !important;
+  --sidebar-muted: #E6E5F0 !important;
+
+  --syntax-comment: #919198 !important;
+  --syntax-punctuation: #777777 !important;
+  --syntax-property: #9C5D27 !important;
+  --syntax-deleted: #C73D20 !important;
+  --syntax-inserted: #448C27 !important;
+  --syntax-tag: #4B69C6 !important;
+  --syntax-constant: #9C5D27 !important;
+  --syntax-number: #9C5D27 !important;
+  --syntax-string: #448C27 !important;
+  --syntax-attr-name: #758596 !important;
+  --syntax-builtin: #7A3E9D !important;
+  --syntax-operator: #777777 !important;
+  --syntax-variable: #7A3E9D !important;
+  --syntax-attr-value: #448C27 !important;
+  --syntax-keyword: #4B69C6 !important;
+  --syntax-function: #AA3731 !important;
+  --syntax-class-name: #7A3E9D !important;
+  --syntax-regex: #4B69C6 !important;
+  --syntax-default-fg: #333333 !important;
+
+  --ag-composer-tray-bg: #EFEFF6 !important;
+  --ag-composer-tray-divider: #DCDCE6 !important;
+  --ag-composer-card-bg: #FFFFFF !important;
+  --ag-seal-chat-border: #C9D0D9 !important;
+  --ag-seal-chat-hover-border: #A994C9 !important;
+  --ag-seal-chat-focus-border: #9769DC !important;
+  --ag-seal-chat-focus-shadow: 0 0 0 3px rgba(151, 105, 220, 0.18) !important;
+  --ag-send-btn-bg: #705697 !important;
+  --ag-send-btn-hover-bg: #5D4580 !important;
+}
+
+/* 2. Strong contrast overrides */
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body[data-agy-contrast="strong"]:not(.dark):not(.theme-dark) {
+  --secondary-foreground: color-mix(in srgb, #333333 88%, #F5F5F5) !important;
+  --muted-foreground: color-mix(in srgb, #333333 70%, #F5F5F5) !important;
+  --placeholder: color-mix(in srgb, #333333 57%, #F5F5F5) !important;
+  --sidebar: #E3E1EE !important;
+  --shell: #E3E1EE !important;
+  --vscode-sideBar-background: #E3E1EE !important;
+  --onyx-well: #E3E1EE !important;
+  --border: #AEB7C4 !important;
+  --sidebar-border: #AEB7C4 !important;
+  --card-border: #B6BDCB !important;
+  --card-edge: #B6BDCB !important;
+  --sash-line: #B6BDCB !important;
+  --glass-border: #B6BDCB !important;
+}
+
+/* 3. Suppress underlying preset wallpapers & enforce crisp zero-ink-bleed on Windows */
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) :is([data-chuanban-bridge-wallpaper], [data-plugin-theme-wallpaper]) {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+html[data-ag-os="win32"][data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]),
+html[data-ag-os="win32"][data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body:not(.dark):not(.theme-dark) {
+  --ag-ink-shadow-xs: none !important;
+  --ag-ink-shadow-sm: none !important;
+  --ag-ink-shadow-md: none !important;
+  --ag-ink-shadow-prose: none !important;
+  --ag-ink-shadow-prose-bold: none !important;
+}
+
+/* 4. Dim underlying 7-slot light preset highlight while Quiet Light owns light mode */
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot] > button:is([data-ag-native-theme-slot="light"], [data-ag-morandi-btn="1"], [data-ag-meadow-btn="1"]),
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot] > button:is([data-ag-native-theme-slot="light"], [data-ag-morandi-btn="1"], [data-ag-meadow-btn="1"]) {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--secondary-foreground, var(--muted-foreground)) !important;
+}
+
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot] > button:is([data-ag-native-theme-slot="light"], [data-ag-morandi-btn="1"], [data-ag-meadow-btn="1"]) svg {
+  color: currentColor !important;
+}
+
+/* 5. Appearance card plugin frame, quota bar, dual-ring & controls */
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) .agy-card[data-ag-appearance-card="1"] {
+  --ag-plugin-box-border: rgba(112, 86, 151, 0.30) !important;
+  --ag-plugin-box-divider: rgba(112, 86, 151, 0.12) !important;
+  --ag-plugin-box-bg: rgba(112, 86, 151, 0.028) !important;
+}
+
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) body:not(.dark) {
+  --ag-qb-card-bg: rgba(255, 255, 255, 0.86);
+  --ag-qb-card-hover-bg: rgba(255, 255, 255, 0.98);
+  --ag-qb-border: rgba(112, 86, 151, 0.16);
+  --ag-qb-border-hover: rgba(112, 86, 151, 0.28);
+  --ag-qb-text: #333333;
+  --ag-qb-muted: #6D705B;
+  --ag-qb-track: rgba(112, 86, 151, 0.11);
+  --ag-qb-ring-track: rgba(112, 86, 151, 0.15);
+  --ag-qb-ok: #448C27;
+  --ag-qb-warn: #9C5D27;
+  --ag-qb-crit: #CD3131;
+  --ag-qb-tt-bg: #F7F7FA;
+  --ag-qb-tt-shadow: 0 12px 30px rgba(84, 73, 75, 0.12), 0 1px 3px rgba(84, 73, 75, 0.07);
+  --ag-qb-badge-bg: rgba(112, 86, 151, 0.12);
+  --ag-qb-badge-text: #705697;
+  --ag-qb-pill-bg: rgba(112, 86, 151, 0.06);
+  --ag-qb-pill-hover-bg: rgba(112, 86, 151, 0.12);
+  --ag-qb-seg-active-bg: #FFFFFF;
+  --ag-qb-compact-outer-ok: #705697;
+  --ag-qb-compact-inner-ok: #448C27;
+  --ag-qb-compact-warn: #9C5D27;
+  --ag-qb-compact-crit: #CD3131;
+  --ag-qb-compact-track: rgba(112, 86, 151, 0.16);
+  --ag-qb-compact-hover-bg: rgba(112, 86, 151, 0.07);
+}
+
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) [data-slot="toggle-group"][data-ag-quota-style-group="1"] > button[data-ag-qb-opt-btn][aria-pressed="true"] {
+  color: #705697 !important;
+}
+
+html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset="native"]) [role="switch"]:is([data-ag-qb-reset5h-switch="1"], [data-ag-qb-fade-switch="1"], [data-ag-qb-smart-switch="1"])[aria-checked="true"] {
+  background: #705697 !important;
+  border-color: #705697 !important;
+}
+
+/* 6. Quiet Light Settings Row inside Chuanban plugin settings box */
+[data-ag-ql-row="1"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[data-ag-ql-row="1"] .ag-ql-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+[data-ag-ql-row="1"] .ag-ql-title-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+[data-ag-ql-row="1"] .ag-ql-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgba(112, 86, 151, 0.14);
+  color: #705697;
+  border: 1px solid rgba(112, 86, 151, 0.28);
+}
+
+:is(html[data-ag-theme-mode="dark"], html.dark, body.dark) [data-ag-ql-row="1"] .ag-ql-badge {
+  background: rgba(167, 139, 224, 0.16);
+  color: #C4B0EE;
+  border-color: rgba(167, 139, 224, 0.30);
+}
+
+[data-ag-ql-row="1"] .ag-ql-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted-foreground, #6E6A66);
+}
+
+[role="switch"][data-ag-ql-switch="1"] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 34px;
+  height: 19px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(112, 86, 151, 0.28));
+  background: color-mix(in srgb, var(--foreground, #333333) 14%, transparent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+[role="switch"][data-ag-ql-switch="1"] .ag-ql-switch-thumb {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--onyx-raised, var(--card, #FFFFFF));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+[role="switch"][data-ag-ql-switch="1"][aria-checked="true"] {
+  background: #705697;
+  border-color: #705697;
+}
+
+:is(html[data-ag-theme-mode="dark"], html.dark, body.dark) [role="switch"][data-ag-ql-switch="1"][aria-checked="true"] {
+  background: #8B6BB8;
+  border-color: #8B6BB8;
+}
+
+[role="switch"][data-ag-ql-switch="1"][aria-checked="true"] .ag-ql-switch-thumb {
+  background: #FFFFFF;
+  transform: translateX(15px);
+}
