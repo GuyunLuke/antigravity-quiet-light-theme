@@ -1,7 +1,7 @@
 {
   "name": "quiet-light-theme",
   "display_name": "Quiet Light Theme",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "VS Code Quiet Light inspired calm lavender-grey light theme for Antigravity, with preserved MIT upstream notices.",
   "license": "MIT"
 }
