@@ -29,7 +29,7 @@
 
 ## 🚀 安装、查看状态与卸载
 
-前提：已安装 `Node.js >= 22`。
+> 如使用安装脚本 `install.mjs`，需已安装 `Node.js >= 22`；若仅使用原生主题压缩包，则**无需 Node.js**。
 
 ### 情况 A：已安装船板（`chuanban-antigravity-theme-patch >= 6.4.0`）
 
@@ -49,7 +49,13 @@ node install.mjs uninstall --json
 
 ### 情况 B：未安装船板（纯原生独立使用）
 
-无需任何额外依赖，直接执行同一条安装命令即可：
+#### 方式 1：免 Node.js 直接下载 Release 压缩包（推荐）
+
+1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v1.1.0.zip`。
+2. 将压缩包直接解压到 Antigravity 原生插件目录 `~/.gemini/config/plugins/`（Windows 为 `C:\Users\<用户名>\.gemini\config\plugins\`），确保目录结构为 `~/.gemini/config/plugins/quiet-light-theme/plugin.json`。
+3. 在 Antigravity 官方 **`Settings > Appearance > Preset`** 中选择 **`Quiet Light Theme`** 即可生效；卸载时直接删除该文件夹即可。
+
+#### 方式 2：使用脚本安装（自动降级）
 
 ```bash
 # 未检测到船板 user/ 目录时会自动降级为仅安装原生主题插件，不会报错
@@ -59,7 +65,7 @@ node install.mjs install --json
 node install.mjs install --no-user-slot --json
 ```
 
-安装完成后，在 Antigravity 官方 **`Settings > Appearance > Preset`** 中选择 **`Quiet Light Theme`** 即可生效；如需卸载，运行 `node install.mjs uninstall --json`。
+如需卸载，运行 `node install.mjs uninstall --json`。
 
 ---
 
