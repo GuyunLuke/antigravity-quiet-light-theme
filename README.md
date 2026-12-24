@@ -13,18 +13,19 @@
   - 薰衣草淡紫灰侧栏 `#EDEDF5`、纯白卡片 `#FFFFFF`、冷灰边框 `#C9D0D9`
   - 标志紫罗兰交互主色 `#705697` 与输入聚焦光晕 `#9769DC`
   - 经典语法高亮：字符串 `#448C27`、关键字/链接 `#4B69C6`、函数 `#AA3731`、类型/变量 `#7A3E9D`、常量/数字 `#9C5D27`
-- **双模式无缝集成**：
-  1. **船板 `user/` 扩展槽（推荐）**：在「系统设置 → 外观界面」的扩展设置框内新增独立的 **`QL` Quiet Light 配色** 开关与当前版本标识，保留船板全部字体、汉化、配额条与实时指标胶囊功能。
+- **双层主题架构无缝集成（适配船板 `v6.4.0+`）**：
+  1. **船板 `user/` 扩展槽（叠加船板高级骨架）**：在「系统设置 → 外观界面」的扩展设置框内新增独立的 **`QL` Quiet Light 配色** 开关与当前版本标识，保留船板全部排版、凹陷空间层次、火漆输入框、汉化、配额条与实时指标胶囊功能。
+     - 通过船板官方 `ctx.injectStyle` 与 `ctx.onAppearanceBoxReady` 钩子接入，零全子树 `MutationObserver` 开销。
      - 开启后仅作用于**浅色模式**，夜间模式可继续自由搭配 `深色 / 暖纸深色 / 幽林深色`。
      - 点击船板顶部 7 格胶囊中的任意其他浅色预设（如 `🌱 草墨石砚`、`MO 莫兰迪`、`✳️ Absolutely！`、`A 原版配色`）时自动退出 Quiet Light，毫不打架。
-     - **零静默联网 · 手动检查更新**：平时没有任何后台网络请求；仅在手动点击设置行旁的「检查更新」按钮时，只读拉取一次 GitHub 公开仓库 `plugin.json` 比对版本号（如网络或 CSP 受限，可直接点击提示打开 GitHub 仓库）。
-  2. **Antigravity 原生插件槽**：同步部署至 `~/.gemini/config/plugins/quiet-light-theme/`，也可直接在原生主题列表选择。
+     - **零渲染侧联网 · 船板守护进程只读代查**：渲染进程不发任何外网请求；安装时自动调用船板 `register-plugin` 登记元数据至 `user/plugins.json`，由船板守护进程统一只读探测 GitHub Release 并在外观设置页提示更新（卸载时自动 `unregister-plugin`）。
+  2. **Antigravity 原生插件槽（纯官方基础主题）**：同步部署至 `~/.gemini/config/plugins/quiet-light-theme/`，可在官方 `Settings > Appearance > Preset` 中直接选用（配合 `--no-user-slot` 可纯走官方基础主题，零侵入船板 `user/` 目录）。
 
 ---
 
 ## 🚀 安装、查看状态与卸载
 
-前提：已安装 `Node.js >= 22`，并建议已安装 [`chuanban-antigravity-theme-patch`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) `>= 6.0.0`。
+前提：已安装 `Node.js >= 22`，并建议已安装 [`chuanban-antigravity-theme-patch`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) `>= 6.4.0`。
 
 ```bash
 # 安装或更新（幂等写入 user/custom.{css,js} 标记块 + 部署原生插件；约 2.5s 自动热重载生效）

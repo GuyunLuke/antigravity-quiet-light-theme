@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +11,10 @@ const __dirname = path.dirname(__filename);
 const MARKER_START = '/* __AG_PLUGIN_QUIET_LIGHT_START__ */';
 const MARKER_END = '/* __AG_PLUGIN_QUIET_LIGHT_END__ */';
 const PLUGIN_NAME = 'quiet-light-theme';
+const PLUGIN_ID = 'quiet-light';
+const PLUGIN_DISPLAY_NAME = 'Quiet Light 配色';
+const PLUGIN_REPO = 'GuyunLuke/antigravity-quiet-light-theme';
+const PLUGIN_UPDATE_HINT = 'git pull && node install.mjs install --json';
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -113,10 +118,75 @@ function copyDirRecursive(srcDir, dstDir) {
 
 function readJsonSafe(filePath) {
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+    return JSON.parse(raw);
   } catch {
     return null;
   }
+}
+
+function getPackageVersion() {
+  const meta = readJsonSafe(path.join(__dirname, 'plugins', PLUGIN_NAME, 'plugin.json'));
+  return typeof meta?.version === 'string' && meta.version.trim() ? meta.version.trim() : '1.1.0';
+}
+
+function getChuanbanInstallScript(userDir) {
+  return path.resolve(userDir, '..', 'install.mjs');
+}
+
+function readRegisteredPluginEntry(userDir) {
+  const data = readJsonSafe(path.join(userDir, 'plugins.json'));
+  if (!data || typeof data !== 'object') return null;
+  if (Array.isArray(data)) {
+    return data.find((item) => item && item.id === PLUGIN_ID) || null;
+  }
+  if (Array.isArray(data.plugins)) {
+    return data.plugins.find((item) => item && item.id === PLUGIN_ID) || null;
+  }
+  if (data.plugins && typeof data.plugins === 'object' && !Array.isArray(data.plugins)) {
+    const entry = data.plugins[PLUGIN_ID];
+    return entry && typeof entry === 'object' ? entry : null;
+  }
+  const entry = data[PLUGIN_ID];
+  return entry && typeof entry === 'object' ? entry : null;
+}
+
+function invokeChuanbanPluginCli(userDir, subArgs) {
+  const chuanbanInstallPath = getChuanbanInstallScript(userDir);
+  if (!fs.existsSync(chuanbanInstallPath)) {
+    return {
+      ok: false,
+      attempted: false,
+      reason: `Chuanban install.mjs not found at ${chuanbanInstallPath}`
+    };
+  }
+  const res = spawnSync(process.execPath, [chuanbanInstallPath, ...subArgs], {
+    encoding: 'utf8',
+    windowsHide: true
+  });
+  if (res.error) {
+    return {
+      ok: false,
+      attempted: true,
+      reason: res.error.message
+    };
+  }
+  if (res.status !== 0) {
+    const detail = (res.stderr || res.stdout || '').trim();
+    return {
+      ok: false,
+      attempted: true,
+      reason: detail || `exit code ${res.status}`,
+      stdout: res.stdout,
+      stderr: res.stderr
+    };
+  }
+  return {
+    ok: true,
+    attempted: true,
+    stdout: res.stdout,
+    stderr: res.stderr
+  };
 }
 
 function getStatus(userDir, hostPluginDir) {
@@ -128,6 +198,7 @@ function getStatus(userDir, hostPluginDir) {
   const jsText = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
   const cfg = readJsonSafe(configPath);
   const pluginMeta = readJsonSafe(path.join(hostPluginDir, 'plugin.json'));
+  const regEntry = readRegisteredPluginEntry(userDir);
 
   const warnings = [];
   if (!fs.existsSync(userDir)) {
@@ -142,11 +213,14 @@ function getStatus(userDir, hostPluginDir) {
     ok: true,
     userDir,
     hostPluginDir,
+    pluginVersion: getPackageVersion(),
     userSlotInstalled: hasMarkedBlock(cssText) && hasMarkedBlock(jsText),
     customCssInstalled: hasMarkedBlock(cssText),
     customJsInstalled: hasMarkedBlock(jsText),
     nativePluginInstalled: Boolean(pluginMeta && pluginMeta.name === PLUGIN_NAME),
     nativePluginVersion: pluginMeta?.version || null,
+    pluginRegistered: Boolean(regEntry),
+    registeredVersion: regEntry?.version || null,
     chuanbanPreset: cfg?.preset || null,
     chuanbanDarkPreset: cfg?.darkPreset || null,
     warnings
@@ -155,6 +229,7 @@ function getStatus(userDir, hostPluginDir) {
 
 function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
   const warnings = [];
+  const pkgVersion = getPackageVersion();
   if (!skipUser) {
     if (!fs.existsSync(userDir)) {
       throw new Error(`Chuanban user directory does not exist: ${userDir}. Install chuanban-antigravity-theme-patch first, or pass --no-user-slot.`);
@@ -169,6 +244,18 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
 
     atomicWriteSync(customCssPath, upsertMarkedBlock(prevCss, cssPayload));
     atomicWriteSync(customJsPath, upsertMarkedBlock(prevJs, jsPayload));
+
+    const reg = invokeChuanbanPluginCli(userDir, [
+      'register-plugin',
+      '--id', PLUGIN_ID,
+      '--name', PLUGIN_DISPLAY_NAME,
+      '--version', pkgVersion,
+      '--repo', PLUGIN_REPO,
+      '--update-hint', PLUGIN_UPDATE_HINT
+    ]);
+    if (!reg.ok) {
+      warnings.push(`Failed to register plugin update metadata (requires Chuanban >= 6.4.0): ${reg.reason}`);
+    }
 
     const cfg = readJsonSafe(path.join(userDir, 'config.json'));
     if (cfg) {
@@ -189,14 +276,16 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
     copyDirRecursive(srcPluginDir, hostPluginDir);
   }
 
+  const status = getStatus(userDir, hostPluginDir);
   return {
     action: 'install',
-    ...getStatus(userDir, hostPluginDir),
-    warnings
+    ...status,
+    warnings: [...status.warnings, ...warnings]
   };
 }
 
 function runUninstall(userDir, hostPluginDir, { skipNative, skipUser }) {
+  const warnings = [];
   if (!skipUser && fs.existsSync(userDir)) {
     const customCssPath = path.join(userDir, 'custom.css');
     const customJsPath = path.join(userDir, 'custom.js');
@@ -212,6 +301,11 @@ function runUninstall(userDir, hostPluginDir, { skipNative, skipUser }) {
         atomicWriteSync(customJsPath, stripMarkedBlock(prevJs));
       }
     }
+
+    const unreg = invokeChuanbanPluginCli(userDir, ['unregister-plugin', '--id', PLUGIN_ID]);
+    if (!unreg.ok) {
+      warnings.push(`Failed to unregister plugin update metadata: ${unreg.reason}`);
+    }
   }
 
   if (!skipNative && fs.existsSync(hostPluginDir)) {
@@ -221,9 +315,11 @@ function runUninstall(userDir, hostPluginDir, { skipNative, skipUser }) {
     }
   }
 
+  const status = getStatus(userDir, hostPluginDir);
   return {
     action: 'uninstall',
-    ...getStatus(userDir, hostPluginDir)
+    ...status,
+    warnings: [...status.warnings, ...warnings]
   };
 }
 

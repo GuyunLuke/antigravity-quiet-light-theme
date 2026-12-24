@@ -6,16 +6,11 @@
  */
 (() => {
   const STORAGE_KEY = 'ag-plugin-quiet-light-enabled';
-  const PLUGIN_VERSION = '1.0.1';
-  const REPO_URL = 'https://github.com/GuyunLuke/antigravity-quiet-light-theme';
-  const VERSION_CHECK_URL = 'https://raw.githubusercontent.com/GuyunLuke/antigravity-quiet-light-theme/main/plugins/quiet-light-theme/plugin.json';
+  const PLUGIN_VERSION = '1.1.0';
   const ATTR_ACTIVE = 'data-ag-ql-active';
   const ROW_ATTR = 'data-ag-ql-row';
   const SWITCH_ATTR = 'data-ag-ql-switch';
-  const UI_STYLE_ID = 'ag-ql-ui-style';
   const IS_SWARM_FRAME = /^plugin:\/\/swarm--/i.test(String(location?.href || ''));
-
-  let checkState = { status: 'idle', remoteVersion: null, copied: false };
 
   const UI_CSS = `
 [data-ag-ql-row="1"] {
@@ -55,54 +50,6 @@
   background: color-mix(in srgb, var(--foreground, #333333) 5%, transparent);
   color: var(--muted-foreground, #6E6A66);
   white-space: nowrap;
-}
-[data-ag-ql-row="1"] .ag-ql-ver-pill[data-state="latest"] {
-  border-color: rgba(68, 140, 39, 0.35);
-  background: rgba(68, 140, 39, 0.10);
-  color: #3A7A22;
-}
-[data-ag-ql-row="1"] .ag-ql-ver-pill[data-state="available"] {
-  border-color: rgba(112, 86, 151, 0.45);
-  background: rgba(112, 86, 151, 0.14);
-  color: #705697;
-  cursor: pointer;
-}
-[data-ag-ql-row="1"] .ag-ql-ver-pill[data-state="error"] {
-  border-color: rgba(156, 93, 39, 0.40);
-  background: rgba(156, 93, 39, 0.10);
-  color: #9C5D27;
-  cursor: pointer;
-}
-:is(html[data-ag-theme-mode="dark"], html.dark, body.dark) [data-ag-ql-row="1"] .ag-ql-ver-pill[data-state="latest"] {
-  color: #88C96D;
-}
-:is(html[data-ag-theme-mode="dark"], html.dark, body.dark) [data-ag-ql-row="1"] .ag-ql-ver-pill[data-state="available"] {
-  color: #C4B0EE;
-}
-:is(html[data-ag-theme-mode="dark"], html.dark, body.dark) [data-ag-ql-row="1"] .ag-ql-ver-pill[data-state="error"] {
-  color: #E0A870;
-}
-[data-ag-ql-row="1"] .ag-ql-action-btn {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 7px;
-  border-radius: 5px;
-  font-size: 10.5px;
-  font-weight: 500;
-  border: 1px solid var(--border, rgba(112, 86, 151, 0.28));
-  background: transparent;
-  color: var(--secondary-foreground, var(--foreground, #333333));
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-[data-ag-ql-row="1"] .ag-ql-action-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--foreground, #333333) 7%, transparent);
-}
-[data-ag-ql-row="1"] .ag-ql-action-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 [data-ag-ql-row="1"] .ag-ql-badge {
   display: inline-flex;
@@ -167,24 +114,6 @@
 }
 `.trim();
 
-  function ensureUiStyle() {
-    if (IS_SWARM_FRAME) return;
-    const head = document.head || document.getElementsByTagName('head')[0];
-    if (!head) return;
-    let el = document.getElementById(UI_STYLE_ID);
-    if (!el) {
-      el = document.createElement('style');
-      el.id = UI_STYLE_ID;
-      head.appendChild(el);
-    }
-    if (el.textContent !== UI_CSS) {
-      el.textContent = UI_CSS;
-    }
-    if (el.disabled) {
-      el.disabled = false;
-    }
-  }
-
   const html = document.documentElement;
   if (!html) return;
 
@@ -216,7 +145,10 @@
   }
 
   function isEnglishUi() {
-    return html.getAttribute('data-ag-lang') === 'en';
+    const agLang = html.getAttribute('data-ag-lang');
+    if (agLang) return agLang === 'en';
+    const docLang = (html.getAttribute('lang') || '').toLowerCase();
+    return docLang === 'en' || docLang.startsWith('en-');
   }
 
   let syncRaf = null;
@@ -276,97 +208,12 @@
     }
   }
 
-  function compareSemver(a, b) {
-    const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-    const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-    const len = Math.max(pa.length, pb.length, 3);
-    for (let i = 0; i < len; i++) {
-      const da = pa[i] || 0;
-      const db = pb[i] || 0;
-      if (da > db) return 1;
-      if (da < db) return -1;
-    }
-    return 0;
-  }
-
-  function openRepoPage() {
-    try {
-      if (typeof window.electronNative?.openExternal === 'function') {
-        window.electronNative.openExternal(REPO_URL);
-        return;
-      }
-    } catch {}
-    try {
-      window.open(REPO_URL, '_blank', 'noopener,noreferrer');
-    } catch {}
-  }
-
-  let copyResetTimer = null;
-  async function copyUpdatePrompt() {
-    const en = isEnglishUi();
-    const cmdText = en
-      ? `Update Quiet Light plugin from ${REPO_URL} and run: node install.mjs install --json`
-      : `请帮我拉取更新 Quiet Light 插件（${REPO_URL}），并执行 node install.mjs install --json`;
-    let ok = false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(cmdText);
-        ok = true;
-      }
-    } catch {}
-    if (!ok) {
-      openRepoPage();
-      return;
-    }
-    checkState.copied = true;
-    updateRowUi(document.querySelector(`[${ROW_ATTR}="1"]`));
-    if (copyResetTimer) clearTimeout(copyResetTimer);
-    copyResetTimer = setTimeout(() => {
-      copyResetTimer = null;
-      checkState.copied = false;
-      updateRowUi(document.querySelector(`[${ROW_ATTR}="1"]`));
-    }, 2000);
-  }
-
-  async function runManualUpdateCheck() {
-    if (checkState.status === 'checking') return;
-    checkState = { status: 'checking', remoteVersion: null, copied: false };
-    updateRowUi(document.querySelector(`[${ROW_ATTR}="1"]`));
-
-    const ac = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ac ? setTimeout(() => ac.abort(), 6000) : null;
-    try {
-      const sep = VERSION_CHECK_URL.includes('?') ? '&' : '?';
-      const resp = await fetch(`${VERSION_CHECK_URL}${sep}_t=${Date.now()}`, {
-        method: 'GET',
-        cache: 'no-store',
-        signal: ac ? ac.signal : undefined
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const meta = await resp.json();
-      const remoteVer = String(meta?.version || '').trim();
-      if (!remoteVer) throw new Error('Missing version');
-      if (compareSemver(remoteVer, PLUGIN_VERSION) > 0) {
-        checkState = { status: 'available', remoteVersion: remoteVer, copied: false };
-      } else {
-        checkState = { status: 'latest', remoteVersion: remoteVer, copied: false };
-      }
-    } catch {
-      checkState = { status: 'error', remoteVersion: null, copied: false };
-    } finally {
-      if (timer) clearTimeout(timer);
-      updateRowUi(document.querySelector(`[${ROW_ATTR}="1"]`));
-    }
-  }
-
   function updateRowUi(row) {
     if (!row) return;
     const enabled = isEffectiveNow();
     const en = isEnglishUi();
     const titleEl = row.querySelector('[data-ag-ql-title="1"]');
     const verEl = row.querySelector('[data-ag-ql-ver="1"]');
-    const checkBtn = row.querySelector('[data-ag-ql-check="1"]');
-    const copyBtn = row.querySelector('[data-ag-ql-copy="1"]');
     const descEl = row.querySelector('[data-ag-ql-desc="1"]');
     const sw = row.querySelector(`button[${SWITCH_ATTR}="1"]`);
 
@@ -379,41 +226,8 @@
     if (descEl && descEl.textContent !== wantDesc) descEl.textContent = wantDesc;
 
     if (verEl) {
-      let verText = `v${PLUGIN_VERSION}`;
-      if (checkState.status === 'checking') {
-        verText = en ? `v${PLUGIN_VERSION} · Checking…` : `v${PLUGIN_VERSION} · 检查中…`;
-      } else if (checkState.status === 'latest') {
-        verText = en ? `v${PLUGIN_VERSION} · Up to date` : `v${PLUGIN_VERSION} · 已是最新`;
-      } else if (checkState.status === 'available' && checkState.remoteVersion) {
-        verText = en
-          ? `v${PLUGIN_VERSION} → v${checkState.remoteVersion}`
-          : `v${PLUGIN_VERSION} · 发现新版 v${checkState.remoteVersion}`;
-      } else if (checkState.status === 'error') {
-        verText = en ? `v${PLUGIN_VERSION} · Check failed (GitHub)` : `v${PLUGIN_VERSION} · 检查失败（打开仓库）`;
-      }
+      const verText = `v${PLUGIN_VERSION}`;
       if (verEl.textContent !== verText) verEl.textContent = verText;
-      if (verEl.getAttribute('data-state') !== checkState.status) {
-        verEl.setAttribute('data-state', checkState.status);
-      }
-    }
-
-    if (checkBtn) {
-      const btnText = checkState.status === 'checking'
-        ? (en ? 'Checking…' : '检查中…')
-        : (en ? 'Check Updates' : '检查更新');
-      if (checkBtn.textContent !== btnText) checkBtn.textContent = btnText;
-      checkBtn.disabled = checkState.status === 'checking';
-    }
-
-    if (copyBtn) {
-      const showCopy = checkState.status === 'available';
-      copyBtn.style.display = showCopy ? 'inline-flex' : 'none';
-      if (showCopy) {
-        const copyText = checkState.copied
-          ? (en ? 'Copied ✓' : '已复制 ✓')
-          : (en ? 'Copy Update Cmd' : '复制更新指令');
-        if (copyBtn.textContent !== copyText) copyBtn.textContent = copyText;
-      }
     }
 
     if (sw) {
@@ -423,10 +237,9 @@
     }
   }
 
-  function ensureSettingsRow() {
+  function ensureSettingsRow(targetBox) {
     if (IS_SWARM_FRAME || !document.body) return;
-    ensureUiStyle();
-    const box = document.querySelector('.agy-card[data-ag-appearance-card="1"] > [data-ag-plugin-settings-box="1"]');
+    const box = targetBox || document.querySelector('.agy-card[data-ag-appearance-card="1"] > [data-ag-plugin-settings-box="1"]');
     if (!box) return;
 
     let row = box.querySelector(`:scope > [${ROW_ATTR}="1"]`);
@@ -452,40 +265,10 @@
       const verPill = document.createElement('span');
       verPill.className = 'ag-ql-ver-pill';
       verPill.setAttribute('data-ag-ql-ver', '1');
-      verPill.addEventListener('click', (ev) => {
-        if (checkState.status === 'available' || checkState.status === 'error') {
-          ev.preventDefault();
-          ev.stopPropagation();
-          openRepoPage();
-        }
-      });
-
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.className = 'ag-ql-action-btn';
-      checkBtn.setAttribute('data-ag-ql-check', '1');
-      checkBtn.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        runManualUpdateCheck();
-      });
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'ag-ql-action-btn';
-      copyBtn.setAttribute('data-ag-ql-copy', '1');
-      copyBtn.style.display = 'none';
-      copyBtn.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        copyUpdatePrompt();
-      });
 
       titleLine.appendChild(badge);
       titleLine.appendChild(titleSpan);
       titleLine.appendChild(verPill);
-      titleLine.appendChild(checkBtn);
-      titleLine.appendChild(copyBtn);
 
       const desc = document.createElement('div');
       desc.className = 'ag-ql-desc';
@@ -539,16 +322,6 @@
     updateRowUi(row);
   }
 
-  let mountTimer = null;
-  function scheduleEnsureUi() {
-    if (IS_SWARM_FRAME) return;
-    if (mountTimer) return;
-    mountTimer = setTimeout(() => {
-      mountTimer = null;
-      ensureSettingsRow();
-    }, 60);
-  }
-
   function onThemeGroupClickCapture(ev) {
     if (!ev || !ev.isTrusted) return;
     const target = ev.target;
@@ -573,12 +346,18 @@
     }
   }
 
-  ensureUiStyle();
+  if (!IS_SWARM_FRAME && typeof ctx?.injectStyle === 'function') {
+    ctx.injectStyle('quiet-light-ui', UI_CSS, { persistInNative: true, autoCleanup: true });
+  }
   applyAttributes(readEnabled());
+
+  let unsubAppearanceBox = null;
+  if (!IS_SWARM_FRAME && typeof ctx?.onAppearanceBoxReady === 'function') {
+    unsubAppearanceBox = ctx.onAppearanceBoxReady((box) => ensureSettingsRow(box));
+  }
   ensureSettingsRow();
 
   let htmlObs = null;
-  let bodyObs = null;
 
   if (typeof MutationObserver !== 'undefined') {
     htmlObs = new MutationObserver(() => {
@@ -588,21 +367,8 @@
     });
     htmlObs.observe(html, {
       attributes: true,
-      attributeFilter: ['data-ag-preset', 'data-ag-theme-mode', 'data-ag-lang', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']
+      attributeFilter: ['data-ag-preset', 'data-ag-theme-mode', 'data-ag-lang', 'lang', 'data-ag-prose', 'data-ag-flat-surface', 'data-ag-zero-ink-bleed']
     });
-
-    if (!IS_SWARM_FRAME && document.body) {
-      bodyObs = new MutationObserver((mutations) => {
-        for (let i = 0; i < mutations.length; i++) {
-          const m = mutations[i];
-          if (m.addedNodes && m.addedNodes.length > 0) {
-            scheduleEnsureUi();
-            break;
-          }
-        }
-      });
-      bodyObs.observe(document.body, { childList: true, subtree: true });
-    }
   }
 
   if (!IS_SWARM_FRAME) {
@@ -615,26 +381,17 @@
         cancelAnimationFrame(syncRaf);
         syncRaf = null;
       }
-      if (mountTimer) {
-        clearTimeout(mountTimer);
-        mountTimer = null;
-      }
-      if (copyResetTimer) {
-        clearTimeout(copyResetTimer);
-        copyResetTimer = null;
-      }
       if (htmlObs) {
         htmlObs.disconnect();
         htmlObs = null;
       }
-      if (bodyObs) {
-        bodyObs.disconnect();
-        bodyObs = null;
+      if (typeof unsubAppearanceBox === 'function') {
+        unsubAppearanceBox();
+        unsubAppearanceBox = null;
       }
       if (!IS_SWARM_FRAME) {
         document.removeEventListener('click', onThemeGroupClickCapture, true);
         document.querySelectorAll(`[${ROW_ATTR}="1"]`).forEach((el) => el.remove());
-        document.getElementById(UI_STYLE_ID)?.remove();
       }
       html.removeAttribute(ATTR_ACTIVE);
     });

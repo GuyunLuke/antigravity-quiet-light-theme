@@ -180,5 +180,5 @@ html[data-ag-ql-active="1"]:not([data-ag-theme-mode="dark"]):not([data-ag-preset
   border-color: #705697 !important;
 }
 
-/* 6. Quiet Light Settings Row styles are self-injected by quiet-light.js (#ag-ql-ui-style)
- * so the row and switch still render cleanly when Chuanban native preset disables user/custom.css. */
+/* 6. Quiet Light Settings Row styles are injected via ctx.injectStyle('quiet-light-ui', ..., { persistInNative: true })
+ * in quiet-light.js so the row and switch still render cleanly when Chuanban native preset disables user/custom.css. */
