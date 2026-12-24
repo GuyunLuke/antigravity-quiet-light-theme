@@ -1,8 +1,12 @@
 # Quiet Light Theme for Antigravity (`antigravity-quiet-light-theme`)
 
-仿照 Visual Studio Code 经典内置主题 **Quiet Light**（`theme-quietlight`，原色板由 Ian Beck `@onecrayon` 设计）打造的 Antigravity 静谧柔白浅色插件。
+仿照 Visual Studio Code 经典内置主题 **Quiet Light**（`theme-quietlight`，原色板由 Ian Beck `@onecrayon` 设计）打造的 Antigravity 静谧柔白浅色主题。
 
-遵循 `chuanban-antigravity-theme-patch` 官方推荐的 **「社区可选插件」** 规范实现：**不修改任何船板 `core/` 内核文件**，通过 `user/` 标记块热挂载与独立原生主题插件部署，升级船板主仓库时 **100% 保留、零冲突、可随时一键卸载**。
+> [!IMPORTANT]
+> - **无需安装船板（`chuanban-antigravity-theme-patch`）也可独立使用**：本仓库内置标准 Antigravity 原生主题插件，直接运行安装脚本会自动识别并降级为仅安装原生插件，在 Antigravity 官方 `Settings > Appearance > Preset` 中即可直接选用。
+> - **船板扩展槽明确不兼容 `v6.4.0` 以下版本**：从 `v1.1.0` 起，本插件的船板 `user/` 扩展槽已移除对旧版船板的兼容代码，仅支持 `chuanban-antigravity-theme-patch >= 6.4.0`。如果你仍在使用 `< 6.4.0` 的船板，请先升级船板，或改用 `--no-user-slot` 纯原生模式。
+
+若配合 `chuanban-antigravity-theme-patch >= 6.4.0` 使用，则遵循其 **「社区可选插件」** 规范：**不修改任何船板 `core/` 内核文件**，通过 `user/` 标记块热挂载与元信息登记接入，升级船板主仓库时 **100% 保留、零冲突、可随时一键卸载**。
 
 ---
 
@@ -25,21 +29,37 @@
 
 ## 🚀 安装、查看状态与卸载
 
-前提：已安装 `Node.js >= 22`，并建议已安装 [`chuanban-antigravity-theme-patch`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) `>= 6.4.0`。
+前提：已安装 `Node.js >= 22`。
+
+### 情况 A：已安装船板（`chuanban-antigravity-theme-patch >= 6.4.0`）
 
 ```bash
-# 安装或更新（幂等写入 user/custom.{css,js} 标记块 + 部署原生插件；约 2.5s 自动热重载生效）
+# 安装或更新（幂等写入 user/custom.{css,js} 标记块 + 登记 user/plugins.json + 部署原生插件；约 2.5s 自动热重载生效）
 node install.mjs install --json
 
 # 查看安装状态
 node install.mjs status --json
 
-# 无损卸载（仅剥离标记块并移除独立插件，不触碰其余 user/* 配置）
+# 无损卸载（剥离标记块、注销更新登记并移除独立插件，不触碰其余 user/* 配置）
 node install.mjs uninstall --json
 ```
 
 > 若在 WSL 中操作 Windows 宿主客户端，请传入 `--target-dir "/mnt/c/Users/<Windows用户名>/.gemini/antigravity/theme-patch/user"`。
-> 若仅想安装 Antigravity 原生插件而不写入船板 `user/` 目录，可加 `--no-user-slot`。
+> 若已安装船板但只想纯走官方原生 `Preset`、不写入 `user/` 目录，可加 `--no-user-slot`。
+
+### 情况 B：未安装船板（纯原生独立使用）
+
+无需任何额外依赖，直接执行同一条安装命令即可：
+
+```bash
+# 未检测到船板 user/ 目录时会自动降级为仅安装原生主题插件，不会报错
+node install.mjs install --json
+
+# 也可显式指定跳过船板扩展槽
+node install.mjs install --no-user-slot --json
+```
+
+安装完成后，在 Antigravity 官方 **`Settings > Appearance > Preset`** 中选择 **`Quiet Light Theme`** 即可生效；如需卸载，运行 `node install.mjs uninstall --json`。
 
 ---
 

@@ -230,40 +230,48 @@ function getStatus(userDir, hostPluginDir) {
 function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
   const warnings = [];
   const pkgVersion = getPackageVersion();
+  let fellBackToNativeOnly = false;
   if (!skipUser) {
     if (!fs.existsSync(userDir)) {
-      throw new Error(`Chuanban user directory does not exist: ${userDir}. Install chuanban-antigravity-theme-patch first, or pass --no-user-slot.`);
-    }
-    const cssPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.css'), 'utf8');
-    const jsPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.js'), 'utf8');
+      if (skipNative) {
+        throw new Error(`Chuanban user directory does not exist: ${userDir}. Nothing to install with --no-native-plugin.`);
+      }
+      fellBackToNativeOnly = true;
+      warnings.push(
+        `Chuanban user directory not found (${userDir}); skipped Chuanban user/ slot and installed the native Antigravity theme plugin only.`
+      );
+    } else {
+      const cssPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.css'), 'utf8');
+      const jsPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.js'), 'utf8');
 
-    const customCssPath = path.join(userDir, 'custom.css');
-    const customJsPath = path.join(userDir, 'custom.js');
-    const prevCss = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
-    const prevJs = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
+      const customCssPath = path.join(userDir, 'custom.css');
+      const customJsPath = path.join(userDir, 'custom.js');
+      const prevCss = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
+      const prevJs = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
 
-    atomicWriteSync(customCssPath, upsertMarkedBlock(prevCss, cssPayload));
-    atomicWriteSync(customJsPath, upsertMarkedBlock(prevJs, jsPayload));
+      atomicWriteSync(customCssPath, upsertMarkedBlock(prevCss, cssPayload));
+      atomicWriteSync(customJsPath, upsertMarkedBlock(prevJs, jsPayload));
 
-    const reg = invokeChuanbanPluginCli(userDir, [
-      'register-plugin',
-      '--id', PLUGIN_ID,
-      '--name', PLUGIN_DISPLAY_NAME,
-      '--version', pkgVersion,
-      '--repo', PLUGIN_REPO,
-      '--update-hint', PLUGIN_UPDATE_HINT
-    ]);
-    if (!reg.ok) {
-      warnings.push(`Failed to register plugin update metadata (requires Chuanban >= 6.4.0): ${reg.reason}`);
-    }
+      const reg = invokeChuanbanPluginCli(userDir, [
+        'register-plugin',
+        '--id', PLUGIN_ID,
+        '--name', PLUGIN_DISPLAY_NAME,
+        '--version', pkgVersion,
+        '--repo', PLUGIN_REPO,
+        '--update-hint', PLUGIN_UPDATE_HINT
+      ]);
+      if (!reg.ok) {
+        warnings.push(`Failed to register plugin update metadata (requires Chuanban >= 6.4.0): ${reg.reason}`);
+      }
 
-    const cfg = readJsonSafe(path.join(userDir, 'config.json'));
-    if (cfg) {
-      if (cfg.enabled === false) warnings.push('Chuanban user/config.json has "enabled": false');
-      if (cfg.modules?.customCss === false) warnings.push('Chuanban user/config.json has "modules.customCss": false');
-      if (cfg.modules?.customJs === false) warnings.push('Chuanban user/config.json has "modules.customJs": false');
-      if (cfg.preset === 'native') {
-        warnings.push('Chuanban preset is "native"; switch to any non-native light preset (e.g. morandi or meadow) for Quiet Light CSS overrides to take effect.');
+      const cfg = readJsonSafe(path.join(userDir, 'config.json'));
+      if (cfg) {
+        if (cfg.enabled === false) warnings.push('Chuanban user/config.json has "enabled": false');
+        if (cfg.modules?.customCss === false) warnings.push('Chuanban user/config.json has "modules.customCss": false');
+        if (cfg.modules?.customJs === false) warnings.push('Chuanban user/config.json has "modules.customJs": false');
+        if (cfg.preset === 'native') {
+          warnings.push('Chuanban preset is "native"; switch to any non-native light preset (e.g. morandi or meadow) for Quiet Light CSS overrides to take effect.');
+        }
       }
     }
   }
@@ -277,10 +285,13 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
   }
 
   const status = getStatus(userDir, hostPluginDir);
+  const statusWarnings = fellBackToNativeOnly
+    ? status.warnings.filter((w) => !w.startsWith('Chuanban user directory not found:'))
+    : status.warnings;
   return {
     action: 'install',
     ...status,
-    warnings: [...status.warnings, ...warnings]
+    warnings: [...new Set([...statusWarnings, ...warnings])]
   };
 }
 
