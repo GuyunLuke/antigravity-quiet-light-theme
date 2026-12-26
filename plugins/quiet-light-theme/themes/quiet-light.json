@@ -41,5 +41,36 @@
     "function": "#AA3731",
     "className": "#7A3E9D",
     "regex": "#4B69C6"
+  },
+  "x_chuanban": {
+    "zhLabel": "Quiet Light 配色",
+    "enLabel": "Quiet Light",
+    "typography": {
+      "proseMode": "native-sans"
+    },
+    "renderHints": {
+      "disableBackdropBlur": true,
+      "zeroInkBleedWin32": true
+    },
+    "onyxExactOverrides": {
+      "onyxFrame": "#E2E1EC",
+      "onyxWell": "#EDEDF5",
+      "onyxRaised": "#FFFFFF",
+      "onyxSelected": "#DCD8EC",
+      "onyxKey": "#FFFFFF",
+      "sidebarSecondary": "#DFDCEB",
+      "sidebarMuted": "#E6E5F0"
+    },
+    "composer": {
+      "trayBg": "#EFEFF6",
+      "trayDivider": "#DCDCE6",
+      "cardBg": "#FFFFFF",
+      "sealBorder": "#C9D0D9",
+      "sealHoverBorder": "#A994C9",
+      "sealFocusBorder": "#9769DC",
+      "sealFocusShadow": "0 0 0 3px rgba(151, 105, 220, 0.18)",
+      "sendBtnBg": "#705697",
+      "sendBtnHoverBg": "#5D4580"
+    }
   }
 }

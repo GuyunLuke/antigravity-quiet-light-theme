@@ -4,9 +4,9 @@
 
 > [!IMPORTANT]
 > - **无需安装船板（`chuanban-antigravity-theme-patch`）也可独立使用**：本仓库内置标准 Antigravity 原生主题插件，直接运行安装脚本会自动识别并降级为仅安装原生插件，在 Antigravity 官方 `Settings > Appearance > Preset` 中即可直接选用。
-> - **船板扩展槽明确不兼容 `v6.4.0` 以下版本**：从 `v1.1.0` 起，本插件的船板 `user/` 扩展槽已移除对旧版船板的兼容代码，仅支持 `chuanban-antigravity-theme-patch >= 6.4.0`。如果你仍在使用 `< 6.4.0` 的船板，请先升级船板，或改用 `--no-user-slot` 纯原生模式。
+> - **船板扩展槽明确不兼容 `v6.5.0` 以下版本**：从 `v2.0.0` 起，本插件已全面迁移至船板 `v6.5.0+` L2 `user/themes/` 正式子主题扩展槽，移除旧版 `user/custom.{css,js}` 借壳注入逻辑。如果你仍在使用 `< 6.5.0` 的船板，请先升级船板，或改用 `--no-user-slot` 纯原生模式。
 
-若配合 `chuanban-antigravity-theme-patch >= 6.4.0` 使用，则遵循其 **「社区可选插件」** 规范：**不修改任何船板 `core/` 内核文件**，通过 `user/` 标记块热挂载与元信息登记接入，升级船板主仓库时 **100% 保留、零冲突、可随时一键卸载**。
+若配合 `chuanban-antigravity-theme-patch >= 6.5.0` 使用，则遵循其 **L2 子主题扩展槽** 与 **「社区可选插件」** 规范：**不修改任何船板 `core/` 内核文件**，通过 `user/themes/quiet-light.{json,css}` 零残留热挂载与 `user/plugins.json` 元信息登记接入，升级船板主仓库时 **100% 保留、零冲突、可随时一键卸载**。
 
 ---
 
@@ -17,13 +17,13 @@
   - 薰衣草淡紫灰侧栏 `#EDEDF5`、纯白卡片 `#FFFFFF`、冷灰边框 `#C9D0D9`
   - 标志紫罗兰交互主色 `#705697` 与输入聚焦光晕 `#9769DC`
   - 经典语法高亮：字符串 `#448C27`、关键字/链接 `#4B69C6`、函数 `#AA3731`、类型/变量 `#7A3E9D`、常量/数字 `#9C5D27`
-- **双层主题架构无缝集成（适配船板 `v6.4.0+`）**：
-  1. **船板 `user/` 扩展槽（叠加船板高级骨架）**：在「系统设置 → 外观界面」的扩展设置框内新增独立的 **`QL` Quiet Light 配色** 开关与当前版本标识，保留船板全部排版、凹陷空间层次、火漆输入框、汉化、配额条与实时指标胶囊功能。
-     - 通过船板官方 `ctx.injectStyle` 与 `ctx.onAppearanceBoxReady` 钩子接入，零全子树 `MutationObserver` 开销。
-     - 开启后仅作用于**浅色模式**，夜间模式可继续自由搭配 `深色 / 暖纸深色 / 幽林深色`。
-     - 点击船板顶部 7 格胶囊中的任意其他浅色预设（如 `🌱 草墨石砚`、`MO 莫兰迪`、`✳️ Absolutely！`、`A 原版配色`）时自动退出 Quiet Light，毫不打架。
+- **双层主题架构无缝集成（适配船板 `v6.5.0+`）**：
+  1. **船板 L2 `user/themes/` 子主题扩展槽（叠加船板高级骨架）**：部署 `user/themes/quiet-light.json`（含 `x_chuanban` 增强块）与同名伴生 `quiet-light.css`，在「系统设置 → 外观界面」的 **「自定义主题」** 下拉栏中直接选用，保留船板全部排版、凹陷空间层次、火漆输入框、汉化、配额条与实时指标胶囊功能。
+     - **零 JS 侵入 · 零残留卸载**：彻底告别 `user/custom.js` 注入与 `!important` 硬盖；仅在激活 Quiet Light 时挂载伴生 CSS，切回船板主主题或官方原版时 100% 零残留卸载。
+     - **全生态联动**：原生支持「跟随系统」日夜自动配对（浅色 Quiet Light × 深色自选暗色预设）、Win32 标题栏/幕布同步，以及 `Token 统计` 等 Sidecar 实时主题色广播。
+     - **从 `v1.x` 平滑升级**：运行 `install` 时会自动检测并剥离旧版遗留在 `user/custom.{css,js}` 中的标记块，防止新旧设置项并存打架。
      - **零渲染侧联网 · 船板守护进程只读代查**：渲染进程不发任何外网请求；安装时自动调用船板 `register-plugin` 登记元数据至 `user/plugins.json`，由船板守护进程统一只读探测 GitHub Release 并在外观设置页提示更新（卸载时自动 `unregister-plugin`）。
-  2. **Antigravity 原生插件槽（纯官方基础主题）**：同步部署至 `~/.gemini/config/plugins/quiet-light-theme/`，可在官方 `Settings > Appearance > Preset` 中直接选用（配合 `--no-user-slot` 可纯走官方基础主题，零侵入船板 `user/` 目录）。
+  2. **Antigravity 原生插件槽（纯官方基础主题）**：同一份 `quiet-light.json` 同步部署至 `~/.gemini/config/plugins/quiet-light-theme/`，可在官方 `Settings > Appearance > Preset` 中直接选用（配合 `--no-user-slot` 可纯走官方基础主题，零侵入船板 `user/` 目录）。
 
 ---
 
@@ -31,16 +31,16 @@
 
 > 如使用安装脚本 `install.mjs`，需已安装 `Node.js >= 22`；若仅使用原生主题压缩包，则**无需 Node.js**。
 
-### 情况 A：已安装船板（`chuanban-antigravity-theme-patch >= 6.4.0`）
+### 情况 A：已安装船板（`chuanban-antigravity-theme-patch >= 6.5.0`）
 
 ```bash
-# 安装或更新（幂等写入 user/custom.{css,js} 标记块 + 登记 user/plugins.json + 部署原生插件；约 2.5s 自动热重载生效）
+# 安装或更新（写入 user/themes/quiet-light.{json,css} + 自动清理 v1.x 旧标记块 + 登记 user/plugins.json + 部署原生插件；约 1s 自动热重载生效）
 node install.mjs install --json
 
 # 查看安装状态
 node install.mjs status --json
 
-# 无损卸载（剥离标记块、注销更新登记并移除独立插件，不触碰其余 user/* 配置）
+# 无损卸载（移除 user/themes/quiet-light.{json,css}、清理旧标记块、注销更新登记并移除独立插件，不触碰其余 user/* 配置）
 node install.mjs uninstall --json
 ```
 
@@ -51,7 +51,7 @@ node install.mjs uninstall --json
 
 #### 方式 1：免 Node.js 直接下载 Release 压缩包（推荐）
 
-1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v1.1.0.zip`。
+1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v2.0.0.zip`。
 2. 将压缩包直接解压到 Antigravity 原生插件目录 `~/.gemini/config/plugins/`（Windows 为 `C:\Users\<用户名>\.gemini\config\plugins\`），确保目录结构为 `~/.gemini/config/plugins/quiet-light-theme/plugin.json`。
 3. 在 Antigravity 官方 **`Settings > Appearance > Preset`** 中选择 **`Quiet Light Theme`** 即可生效；卸载时直接删除该文件夹即可。
 

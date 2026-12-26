@@ -15,6 +15,8 @@ const PLUGIN_ID = 'quiet-light';
 const PLUGIN_DISPLAY_NAME = 'Quiet Light 配色';
 const PLUGIN_REPO = 'GuyunLuke/antigravity-quiet-light-theme';
 const PLUGIN_UPDATE_HINT = 'git pull && node install.mjs install --json';
+const THEME_JSON_NAME = 'quiet-light.json';
+const THEME_CSS_NAME = 'quiet-light.css';
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -87,19 +89,32 @@ function hasMarkedBlock(text) {
   return text.includes(MARKER_START) && text.includes(MARKER_END);
 }
 
-function upsertMarkedBlock(existingText, payloadText) {
-  const eol = existingText.includes('\r\n') ? '\r\n' : '\n';
-  const cleaned = existingText.replace(BLOCK_RE, '\n').replace(/\r\n/g, '\n').trimEnd();
-  const block = `${MARKER_START}\n${payloadText.replace(/\r\n/g, '\n').trimEnd()}\n${MARKER_END}\n`;
-  const next = cleaned ? `${cleaned}\n\n${block}` : block;
-  return eol === '\r\n' ? next.replace(/\n/g, '\r\n') : next;
-}
-
 function stripMarkedBlock(existingText) {
   const eol = existingText.includes('\r\n') ? '\r\n' : '\n';
   const cleaned = existingText.replace(BLOCK_RE, '\n').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd();
   const out = cleaned ? `${cleaned}\n` : '';
   return eol === '\r\n' ? out.replace(/\n/g, '\r\n') : out;
+}
+
+function cleanLegacyUserSlotBlocks(userDir) {
+  const cleaned = { customCss: false, customJs: false };
+  const customCssPath = path.join(userDir, 'custom.css');
+  const customJsPath = path.join(userDir, 'custom.js');
+  if (fs.existsSync(customCssPath)) {
+    const prevCss = fs.readFileSync(customCssPath, 'utf8');
+    if (hasMarkedBlock(prevCss)) {
+      atomicWriteSync(customCssPath, stripMarkedBlock(prevCss));
+      cleaned.customCss = true;
+    }
+  }
+  if (fs.existsSync(customJsPath)) {
+    const prevJs = fs.readFileSync(customJsPath, 'utf8');
+    if (hasMarkedBlock(prevJs)) {
+      atomicWriteSync(customJsPath, stripMarkedBlock(prevJs));
+      cleaned.customJs = true;
+    }
+  }
+  return cleaned;
 }
 
 function copyDirRecursive(srcDir, dstDir) {
@@ -127,7 +142,7 @@ function readJsonSafe(filePath) {
 
 function getPackageVersion() {
   const meta = readJsonSafe(path.join(__dirname, 'plugins', PLUGIN_NAME, 'plugin.json'));
-  return typeof meta?.version === 'string' && meta.version.trim() ? meta.version.trim() : '1.1.0';
+  return typeof meta?.version === 'string' && meta.version.trim() ? meta.version.trim() : '2.0.0';
 }
 
 function getChuanbanInstallScript(userDir) {
@@ -190,12 +205,19 @@ function invokeChuanbanPluginCli(userDir, subArgs) {
 }
 
 function getStatus(userDir, hostPluginDir) {
+  const themesDir = path.join(userDir, 'themes');
+  const themeJsonPath = path.join(themesDir, THEME_JSON_NAME);
+  const themeCssPath = path.join(themesDir, THEME_CSS_NAME);
   const customCssPath = path.join(userDir, 'custom.css');
   const customJsPath = path.join(userDir, 'custom.js');
   const configPath = path.join(userDir, 'config.json');
 
+  const themeJsonInstalled = fs.existsSync(themeJsonPath);
+  const themeCssInstalled = fs.existsSync(themeCssPath);
   const cssText = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
   const jsText = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
+  const legacyCustomCssResidual = hasMarkedBlock(cssText);
+  const legacyCustomJsResidual = hasMarkedBlock(jsText);
   const cfg = readJsonSafe(configPath);
   const pluginMeta = readJsonSafe(path.join(hostPluginDir, 'plugin.json'));
   const regEntry = readRegisteredPluginEntry(userDir);
@@ -203,10 +225,15 @@ function getStatus(userDir, hostPluginDir) {
   const warnings = [];
   if (!fs.existsSync(userDir)) {
     warnings.push(`Chuanban user directory not found: ${userDir}`);
-  } else if (cfg) {
-    if (cfg.enabled === false) warnings.push('Chuanban user/config.json has "enabled": false');
-    if (cfg.modules?.customCss === false) warnings.push('Chuanban user/config.json has "modules.customCss": false');
-    if (cfg.modules?.customJs === false) warnings.push('Chuanban user/config.json has "modules.customJs": false');
+  } else {
+    if (cfg && cfg.enabled === false) {
+      warnings.push('Chuanban user/config.json has "enabled": false');
+    }
+    if (legacyCustomCssResidual || legacyCustomJsResidual) {
+      warnings.push(
+        'Legacy v1.x Quiet Light block detected in user/custom.{css,js}; run "node install.mjs install --json" to migrate cleanly.'
+      );
+    }
   }
 
   return {
@@ -214,9 +241,11 @@ function getStatus(userDir, hostPluginDir) {
     userDir,
     hostPluginDir,
     pluginVersion: getPackageVersion(),
-    userSlotInstalled: hasMarkedBlock(cssText) && hasMarkedBlock(jsText),
-    customCssInstalled: hasMarkedBlock(cssText),
-    customJsInstalled: hasMarkedBlock(jsText),
+    userSlotInstalled: themeJsonInstalled && themeCssInstalled,
+    themeJsonInstalled,
+    themeCssInstalled,
+    legacyCustomCssResidual,
+    legacyCustomJsResidual,
     nativePluginInstalled: Boolean(pluginMeta && pluginMeta.name === PLUGIN_NAME),
     nativePluginVersion: pluginMeta?.version || null,
     pluginRegistered: Boolean(regEntry),
@@ -231,6 +260,7 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
   const warnings = [];
   const pkgVersion = getPackageVersion();
   let fellBackToNativeOnly = false;
+  let legacyCleaned = null;
   if (!skipUser) {
     if (!fs.existsSync(userDir)) {
       if (skipNative) {
@@ -241,16 +271,14 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
         `Chuanban user directory not found (${userDir}); skipped Chuanban user/ slot and installed the native Antigravity theme plugin only.`
       );
     } else {
+      const jsonPayload = fs.readFileSync(path.join(__dirname, 'plugins', PLUGIN_NAME, 'themes', 'quiet-light.json'), 'utf8');
       const cssPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.css'), 'utf8');
-      const jsPayload = fs.readFileSync(path.join(__dirname, 'src', 'quiet-light.js'), 'utf8');
 
-      const customCssPath = path.join(userDir, 'custom.css');
-      const customJsPath = path.join(userDir, 'custom.js');
-      const prevCss = fs.existsSync(customCssPath) ? fs.readFileSync(customCssPath, 'utf8') : '';
-      const prevJs = fs.existsSync(customJsPath) ? fs.readFileSync(customJsPath, 'utf8') : '';
+      const themesDir = path.join(userDir, 'themes');
+      atomicWriteSync(path.join(themesDir, THEME_JSON_NAME), jsonPayload);
+      atomicWriteSync(path.join(themesDir, THEME_CSS_NAME), cssPayload);
 
-      atomicWriteSync(customCssPath, upsertMarkedBlock(prevCss, cssPayload));
-      atomicWriteSync(customJsPath, upsertMarkedBlock(prevJs, jsPayload));
+      legacyCleaned = cleanLegacyUserSlotBlocks(userDir);
 
       const reg = invokeChuanbanPluginCli(userDir, [
         'register-plugin',
@@ -261,17 +289,12 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
         '--update-hint', PLUGIN_UPDATE_HINT
       ]);
       if (!reg.ok) {
-        warnings.push(`Failed to register plugin update metadata (requires Chuanban >= 6.4.0): ${reg.reason}`);
+        warnings.push(`Failed to register plugin update metadata (requires Chuanban >= 6.5.0): ${reg.reason}`);
       }
 
       const cfg = readJsonSafe(path.join(userDir, 'config.json'));
-      if (cfg) {
-        if (cfg.enabled === false) warnings.push('Chuanban user/config.json has "enabled": false');
-        if (cfg.modules?.customCss === false) warnings.push('Chuanban user/config.json has "modules.customCss": false');
-        if (cfg.modules?.customJs === false) warnings.push('Chuanban user/config.json has "modules.customJs": false');
-        if (cfg.preset === 'native') {
-          warnings.push('Chuanban preset is "native"; switch to any non-native light preset (e.g. morandi or meadow) for Quiet Light CSS overrides to take effect.');
-        }
+      if (cfg && cfg.enabled === false) {
+        warnings.push('Chuanban user/config.json has "enabled": false');
       }
     }
   }
@@ -291,6 +314,7 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
   return {
     action: 'install',
     ...status,
+    ...(legacyCleaned ? { legacyCleaned } : {}),
     warnings: [...new Set([...statusWarnings, ...warnings])]
   };
 }
@@ -298,20 +322,15 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
 function runUninstall(userDir, hostPluginDir, { skipNative, skipUser }) {
   const warnings = [];
   if (!skipUser && fs.existsSync(userDir)) {
-    const customCssPath = path.join(userDir, 'custom.css');
-    const customJsPath = path.join(userDir, 'custom.js');
-    if (fs.existsSync(customCssPath)) {
-      const prevCss = fs.readFileSync(customCssPath, 'utf8');
-      if (hasMarkedBlock(prevCss)) {
-        atomicWriteSync(customCssPath, stripMarkedBlock(prevCss));
+    const themesDir = path.join(userDir, 'themes');
+    for (const fileName of [THEME_JSON_NAME, THEME_CSS_NAME]) {
+      const targetPath = path.join(themesDir, fileName);
+      if (fs.existsSync(targetPath)) {
+        fs.rmSync(targetPath, { force: true });
       }
     }
-    if (fs.existsSync(customJsPath)) {
-      const prevJs = fs.readFileSync(customJsPath, 'utf8');
-      if (hasMarkedBlock(prevJs)) {
-        atomicWriteSync(customJsPath, stripMarkedBlock(prevJs));
-      }
-    }
+
+    cleanLegacyUserSlotBlocks(userDir);
 
     const unreg = invokeChuanbanPluginCli(userDir, ['unregister-plugin', '--id', PLUGIN_ID]);
     if (!unreg.ok) {
