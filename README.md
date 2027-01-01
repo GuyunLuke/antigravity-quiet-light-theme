@@ -53,7 +53,7 @@ node install.mjs uninstall --json
 
 #### 方式 1：免 Node.js 直接下载 Release 压缩包（推荐）
 
-1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v2.0.1.zip`。
+1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v2.0.2.zip`。
 2. 将压缩包直接解压到 Antigravity 原生插件目录 `~/.gemini/config/plugins/`（Windows 为 `C:\Users\<用户名>\.gemini\config\plugins\`），确保目录结构为 `~/.gemini/config/plugins/quiet-light-theme/plugin.json`。
 3. 在 Antigravity 官方 **`Settings > Appearance > Preset`** 中选择 **`Quiet Light Theme`** 即可生效；卸载时直接删除该文件夹即可。
 

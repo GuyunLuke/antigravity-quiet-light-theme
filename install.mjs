@@ -143,7 +143,7 @@ function readJsonSafe(filePath) {
 
 function getPackageVersion() {
   const meta = readJsonSafe(path.join(__dirname, 'plugins', PLUGIN_NAME, 'plugin.json'));
-  return typeof meta?.version === 'string' && meta.version.trim() ? meta.version.trim() : '2.0.1';
+  return typeof meta?.version === 'string' && meta.version.trim() ? meta.version.trim() : '2.0.2';
 }
 
 function buildUpdateHint(repoDir) {
