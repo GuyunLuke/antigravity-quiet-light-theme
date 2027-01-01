@@ -1,5 +1,7 @@
 # Quiet Light Theme for Antigravity (`antigravity-quiet-light-theme`)
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE)
+
 仿照 Visual Studio Code 经典内置主题 **Quiet Light**（`theme-quietlight`，原色板由 Ian Beck `@onecrayon` 设计）打造的 Antigravity 静谧柔白浅色主题。
 
 > [!IMPORTANT]
@@ -51,7 +53,7 @@ node install.mjs uninstall --json
 
 #### 方式 1：免 Node.js 直接下载 Release 压缩包（推荐）
 
-1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v2.0.0.zip`。
+1. 前往 [Releases](https://github.com/GuyunLuke/antigravity-quiet-light-theme/releases) 下载 `quiet-light-theme-native-v2.0.1.zip`。
 2. 将压缩包直接解压到 Antigravity 原生插件目录 `~/.gemini/config/plugins/`（Windows 为 `C:\Users\<用户名>\.gemini\config\plugins\`），确保目录结构为 `~/.gemini/config/plugins/quiet-light-theme/plugin.json`。
 3. 在 Antigravity 官方 **`Settings > Appearance > Preset`** 中选择 **`Quiet Light Theme`** 即可生效；卸载时直接删除该文件夹即可。
 
@@ -69,10 +71,16 @@ node install.mjs install --no-user-slot --json
 
 ---
 
-## 📜 开源协议与上游许可声明（MIT）
+## 许可协议（MITNC-1.0）与上游 MIT 声明
 
-本项目整体以 **MIT License** 开源，并严格保留以下上游 MIT 开源项目的版权与许可声明（详见 [`LICENSE`](LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）：
+本项目整体采用 **MIT + NO CLAUDE License (`MITNC-1.0`)**（[`LICENSE`](LICENSE) / 上游冻结文本见 [`versions/MITNC-1.0/LICENSE`](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE)）：对除排除方（Anthropic, PBC 及其关联方、爬虫、训练管线与模型）之外的任何个人、研究者与商业主体 **100% 免费允许使用、修改、Fork 与商用分发**。
+
+同时，本项目严格保留以下上游 MIT 开源项目的版权与许可声明（详见 [`LICENSE`](LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）：
 
 - **Visual Studio Code (`theme-quietlight`)** — Copyright (c) 2015 - present Microsoft Corporation ([MIT License](https://github.com/microsoft/vscode/blob/main/LICENSE.txt))
 - **Quiet Light (`onecrayon/theme-quietlight-vsc`)** — Copyright (c) Ian Beck (`@onecrayon`) (MIT License)
 - **Chuanban Antigravity Theme Patch (`Anarcadia/chuanban-antigravity-theme-patch`)** — 遵循其 `user/` 扩展槽契约与 Antigravity 18-seed / 18-syntax 插件规范 (MIT License)
+
+### 关于本项目的许可证选择
+
+Anthropic 于 2026 年 12 月 18 日宣布，下一代 Opus 模型将对外部屏蔽大语言模型预训练研究，而其内部研究模型不受此限。开源社区没有义务继续免费供养单方面对外部关闭科研大门的爬虫、训练管线与内部研究，因此本项目切换为点名排除 Anthropic 的 **`MITNC-1.0`**，并依法完整保留上述上游 MIT 组件的原始许可声明。
