@@ -14,7 +14,8 @@ const PLUGIN_NAME = 'quiet-light-theme';
 const PLUGIN_ID = 'quiet-light';
 const PLUGIN_DISPLAY_NAME = 'Quiet Light 配色';
 const PLUGIN_REPO = 'GuyunLuke/antigravity-quiet-light-theme';
-const PLUGIN_UPDATE_HINT = 'git pull && node install.mjs install --json';
+const UPDATE_HINT_MAX_LEN = 300;
+const UNSAFE_HINT_CHARS_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/;
 const THEME_JSON_NAME = 'quiet-light.json';
 const THEME_CSS_NAME = 'quiet-light.css';
 
@@ -145,6 +146,25 @@ function getPackageVersion() {
   return typeof meta?.version === 'string' && meta.version.trim() ? meta.version.trim() : '2.0.1';
 }
 
+function buildUpdateHint(repoDir) {
+  if (!fs.existsSync(path.join(repoDir, '.git'))) {
+    return null;
+  }
+  if (repoDir.includes('"') || UNSAFE_HINT_CHARS_RE.test(repoDir)) {
+    return null;
+  }
+  const installScript = path.join(repoDir, 'install.mjs');
+  const primary = `git -C "${repoDir}" pull && node "${installScript}" install --json`;
+  if (primary.length <= UPDATE_HINT_MAX_LEN && !UNSAFE_HINT_CHARS_RE.test(primary)) {
+    return primary;
+  }
+  const compact = `cd "${repoDir}" && git pull && node install.mjs install --json`;
+  if (compact.length <= UPDATE_HINT_MAX_LEN && !UNSAFE_HINT_CHARS_RE.test(compact)) {
+    return compact;
+  }
+  return null;
+}
+
 function getChuanbanInstallScript(userDir) {
   return path.resolve(userDir, '..', 'install.mjs');
 }
@@ -250,6 +270,7 @@ function getStatus(userDir, hostPluginDir) {
     nativePluginVersion: pluginMeta?.version || null,
     pluginRegistered: Boolean(regEntry),
     registeredVersion: regEntry?.version || null,
+    registeredUpdateHint: regEntry?.updateHint || null,
     chuanbanPreset: cfg?.preset || null,
     chuanbanDarkPreset: cfg?.darkPreset || null,
     warnings
@@ -280,14 +301,18 @@ function runInstall(userDir, hostPluginDir, { skipNative, skipUser }) {
 
       legacyCleaned = cleanLegacyUserSlotBlocks(userDir);
 
-      const reg = invokeChuanbanPluginCli(userDir, [
+      const updateHint = buildUpdateHint(__dirname);
+      const registerArgs = [
         'register-plugin',
         '--id', PLUGIN_ID,
         '--name', PLUGIN_DISPLAY_NAME,
         '--version', pkgVersion,
-        '--repo', PLUGIN_REPO,
-        '--update-hint', PLUGIN_UPDATE_HINT
-      ]);
+        '--repo', PLUGIN_REPO
+      ];
+      if (updateHint) {
+        registerArgs.push('--update-hint', updateHint);
+      }
+      const reg = invokeChuanbanPluginCli(userDir, registerArgs);
       if (!reg.ok) {
         warnings.push(`Failed to register plugin update metadata (requires Chuanban >= 6.5.0): ${reg.reason}`);
       }
